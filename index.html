@@ -1,0 +1,31 @@
+<!doctype html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monitor TV OLED</title><meta name="claude:search" content="Dashboard personal de preturi pentru televizoare OLED din Romania, cu filtre, grafice de pret si favorite.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>:root{--bg:#f6f4f0;--c:#fff;--t:#1d1b18;--m:#7a746b;--l:#e4dfd6}@media(prefers-color-scheme:dark){:root{--bg:#141312;--c:#1e1d1b;--t:#eee9e0;--m:#9a948a;--l:#34312d}}
+body{margin:0;font:15px system-ui;background:var(--bg);color:var(--t)}main{max-width:1200px;margin:auto;padding:16px}h1{font-weight:500}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}input,select,button{padding:8px 10px;border:1px solid var(--l);border-radius:8px;background:var(--c);color:var(--t)}
+.w{overflow-x:auto}table{border-collapse:collapse;width:100%;background:var(--c);border-radius:10px}th,td{padding:8px;border-bottom:1px solid var(--l);text-align:left;white-space:nowrap}
+img{width:56px;height:40px;object-fit:contain}.g{color:#1a9d4a}.r{color:#d63b3b}.o{color:#e8820c}.gr{color:#888}.n{color:var(--m)}
+#m{display:none;position:fixed;inset:0;background:#000a;padding:16px}#m>div{background:var(--c);max-width:800px;margin:5vh auto;padding:16px;border-radius:12px}</style></head><body><main>
+<h1>TV OLED – monitor preturi</h1><div class="n" id="u"></div>
+<div class="bar"><input id="q" placeholder="Cauta"><select id="c"><option value="">Toate starile</option><option>nou</option><option>resigilat</option><option>expus</option></select>
+<select id="d"><option value="">Toate diagonalele</option><option value="p">100–105 cm + 42 inch</option></select><input id="mx" type="number" placeholder="Pret max" value="3000">
+<select id="s"><option value="price">Pret crescator</option><option value="pct">Reducere %</option></select><button id="f">★ Favorite</button></div>
+<div class="w"><table><thead><tr><th>★<th>Foto<th>Model<th>cm<th>An<th>Magazin<th>Stare<th>Pret anterior<th>Pret actual<th>Red. lei<th>Red. %<th>Min istoric<th>Medie 30z<th>Stoc<th>Buc.<th>Recomandare<th>Verificat</thead><tbody id="b"></tbody></table></div>
+<div id="m" onclick="this.style.display='none'"><div onclick="event.stopPropagation()"><b id="mt"></b><div class="bar" id="rg"></div><canvas id="ch"></canvas></div></div>
+<script>
+let L,H,ch,fv=new Set(JSON.parse(localStorage.fv||"[]")),fo=0;const $=i=>document.getElementById(i),fm=x=>x==null?"<span class=n>n/d</span>":x.toFixed(2)+" lei";
+function esc(v){const el=document.createElement("span");el.textContent=v;return el.innerHTML.replaceAll('"',"&quot;")}
+const root=location.hostname.endsWith(".github.io")?"https://raw.githubusercontent.com/"+location.hostname.split(".")[0]+"/"+location.pathname.split("/")[1]+"/main/docs/":"";
+Promise.all([fetch(root+"data/latest.json").then(r=>r.json()),fetch(root+"data/history.json").then(r=>r.json())]).then(([a,b])=>{L=a;H=b;$("u").textContent="Ultima actualizare: "+a.updated+" | "+Object.entries(a.status).map(x=>x.join(" - ")).join(" | ");draw()}).catch(()=>{$("u").textContent="Date indisponibile. Verifica prima rulare in Actions."});
+["q","c","d","mx","s"].forEach(i=>$(i).oninput=draw);$("f").onclick=()=>{fo=!fo;draw()};
+function draw(){let r=L.items.filter(i=>(!$("q").value||i.name.toLowerCase().includes($("q").value.toLowerCase()))&&(!$("c").value||i.cond==$("c").value)&&(!$("d").value||i.prio)&&(!$("mx").value||i.price<=+$("mx").value)&&(!fo||fv.has(i.key)));
+r.sort((x,y)=>$("s").value=="pct"?(y.pct||0)-(x.pct||0):x.price-y.price);
+$("b").innerHTML=r.map(i=>{const st={in:["In stoc",""],limited:["Stoc limitat","o"],out:["Epuizat","gr"],"?":["Necunoscut","n"]}[i.stock],dc=i.pct>0?"g":"r",star=i.min&&i.price<=i.min?" ⭐":"",rc={g:"🟢 Merita acum",y:"🟡 Asteapta",r:"🔴 Prea mare"}[i.rec];
+return`<tr class="${i.stock=="out"?"gr":""}"><td><span style=cursor:pointer onclick="tg('${i.key}')">${fv.has(i.key)?"★":"☆"}</span><td>${i.img?.startsWith("https://")?`<img src="${esc(i.img)}">`:""}<td><a href="${esc(i.url)}" target=_blank rel=noopener>${esc(i.name)}</a><td>${i.cm||fm()}<td>n/d<td>${esc(i.shop)}<td>${i.cond}<td>${fm(i.prev)}<td onclick="gr('${i.key}',0)" style=cursor:pointer><b>${fm(i.price)}</b>${star}<td class=${dc}>${i.disc||"–"}<td class=${dc}>${i.pct!=null?i.pct+"%":"–"}<td>${fm(i.min)}<td>${fm(i.avg30)}<td class="${st[1]}">${st[0]}<td class=n>n/d<td title="${i.why}">${rc}<td class=n>${i.checked.slice(5,16)}`}).join("")}
+function tg(k){fv.has(k)?fv.delete(k):fv.add(k);localStorage.fv=JSON.stringify([...fv]);draw()}
+function gr(k,days){const i=L.items.find(x=>x.key==k);$("m").style.display="block";$("mt").textContent=i.name;
+$("rg").innerHTML=[7,30,60,90,365].map(d=>`<button onclick="gr('${k}',${d})">${d} zile</button>`).join("");
+let h=H[k]||[];if(days){const c=Date.now()-days*864e5;h=h.filter(p=>new Date(p[0])>=c)}
+ch&&ch.destroy();ch=new Chart($("ch"),{type:"line",data:{labels:h.map(p=>p[0].slice(5,16)),datasets:[{data:h.map(p=>p[1]),stepped:true,borderColor:"#888",segment:{borderColor:c=>c.p1.parsed.y<c.p0.parsed.y?"#1a9d4a":c.p1.parsed.y>c.p0.parsed.y?"#d63b3b":"#888"},pointBackgroundColor:h.map(p=>i.min&&p[1]<=i.min?"gold":"#888"),pointRadius:h.map(p=>i.min&&p[1]<=i.min?6:2)}]},options:{plugins:{legend:{display:false}}}})}
+</script></main></body></html>
